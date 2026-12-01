@@ -60,97 +60,19 @@
         </div>
 
         {{-- Summary --}}
-        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-
-            {{-- Total --}}
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                            Total
-                        </p>
-
-                        <p class="mt-2 text-2xl font-bold text-slate-900">
-                            {{ number_format($summary['total']) }}
-                        </p>
-                    </div>
-
-                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-                        <i
-                            data-lucide="messages-square"
-                            class="h-5 w-5"
-                        ></i>
-                    </div>
-                </div>
+        <section class='grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
+            <div class='rounded-2xl border border-slate-200 bg-white p-4 shadow-sm'>
+                <p class='text-xs font-semibold text-slate-500'>Total pesan</p>
+                <p class='mt-2 text-2xl font-bold text-slate-900'>{{ number_format($summary['total']) }}</p>
             </div>
-
-            {{-- Pending --}}
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                            Menunggu
-                        </p>
-
-                        <p class="mt-2 text-2xl font-bold text-amber-600">
-                            {{ number_format($summary['pending']) }}
-                        </p>
-                    </div>
-
-                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                        <i
-                            data-lucide="clock-3"
-                            class="h-5 w-5"
-                        ></i>
-                    </div>
+            @foreach ($displayStatuses as $value => $label)
+                <div class='rounded-2xl border border-slate-200 bg-white p-4 shadow-sm'>
+                    <p class='text-xs font-semibold text-slate-500'>{{ $label }}</p>
+                    <p class='mt-2 text-2xl font-bold text-slate-900'>{{ number_format($displaySummary[$value]) }}</p>
                 </div>
-            </div>
-
-            {{-- Success --}}
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                            Berhasil
-                        </p>
-
-                        <p class="mt-2 text-2xl font-bold text-emerald-600">
-                            {{ number_format($summary['success']) }}
-                        </p>
-                    </div>
-
-                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                        <i
-                            data-lucide="circle-check-big"
-                            class="h-5 w-5"
-                        ></i>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Failed --}}
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                            Gagal
-                        </p>
-
-                        <p class="mt-2 text-2xl font-bold text-rose-600">
-                            {{ number_format($summary['failed']) }}
-                        </p>
-                    </div>
-
-                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
-                        <i
-                            data-lucide="circle-alert"
-                            class="h-5 w-5"
-                        ></i>
-                    </div>
-                </div>
-            </div>
-
+            @endforeach
         </section>
+        <p class='text-xs text-slate-500'>Ringkasan seluruh log pada periode terpilih. Diterima API Meta belum berarti pesan sampai ke penerima.</p>
 
         {{-- Filter --}}
         <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
@@ -248,7 +170,7 @@
                             for="status"
                             class="mb-1.5 block text-xs font-semibold text-slate-600"
                         >
-                            Status
+                            Status Internal
                         </label>
 
                         <select
@@ -257,7 +179,7 @@
                             class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
                         >
                             <option value="">
-                                Semua Status
+                                Semua Status Internal
                             </option>
 
                             @foreach ($statuses as $value => $label)
@@ -267,6 +189,16 @@
                                 >
                                     {{ $label }}
                                 </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for='display_status' class='mb-1.5 block text-xs font-semibold text-slate-600'>Status Pengiriman</label>
+                        <select id='display_status' name='display_status' class='w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm'>
+                            <option value=''>Semua Status Pengiriman</option>
+                            @foreach ($displayStatuses as $value => $label)
+                                <option value='{{ $value }}' @selected(request('display_status') === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -342,7 +274,7 @@
                             </th>
 
                             <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                Status
+                                Status Pengiriman
                             </th>
 
                             <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -359,7 +291,7 @@
 
                         @forelse ($logs as $log)
 
-                            <tr class="transition hover:bg-slate-50/70">
+                            <tr data-whatsapp-log-id="{{ $log->id }}" class="transition hover:bg-slate-50/70">
 
                                 <td class="whitespace-nowrap px-5 py-4 text-sm text-slate-600">
                                     <div class="font-medium text-slate-800">
@@ -411,21 +343,19 @@
 
                                 <td class="px-5 py-4">
                                     @php
-                                        $statusClasses = match ($log->status) {
-                                            'SUCCESS' => 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
-                                            'FAILED' => 'bg-rose-50 text-rose-700 ring-rose-600/20',
-                                            default => 'bg-amber-50 text-amber-700 ring-amber-600/20',
-                                        };
-
-                                        $statusLabel = match ($log->status) {
-                                            'SUCCESS' => 'Berhasil',
-                                            'FAILED' => 'Gagal',
-                                            default => 'Menunggu',
+                                        $displayCode = $displayStatusById[$log->id];
+                                        $statusLabel = $displayStatuses[$displayCode];
+                                        $statusClasses = match ($displayCode) {
+                                            'DELIVERED', 'READ' => 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+                                            'DELIVERY_FAILED', 'OUTBOUND_FAILED' => 'bg-rose-50 text-rose-700 ring-rose-600/20',
+                                            'VERIFY', 'WAITING', 'RETRYABLE_FAILURE' => 'bg-amber-50 text-amber-700 ring-amber-600/20',
+                                            'ACCEPTED', 'SENT', 'PROCESSING' => 'bg-blue-50 text-blue-700 ring-blue-600/20',
+                                            default => 'bg-slate-100 text-slate-600 ring-slate-500/20',
                                         };
                                     @endphp
 
                                     <span
-                                        class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset {{ $statusClasses }}"
+                                        data-display-status="{{ $displayCode }}" class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset {{ $statusClasses }}"
                                     >
                                         {{ $statusLabel }}
                                     </span>
@@ -437,33 +367,61 @@
 
                                 <td class="min-w-[240px] px-5 py-4">
 
-                                    @if ($log->status === 'FAILED')
-                                        <p class="text-sm leading-5 text-rose-600">
-                                            {{ $log->error_message ?: 'Pengiriman gagal.' }}
-                                        </p>
-
-                                        @if ($log->failed_at)
-                                            <p class="mt-1 text-xs text-slate-400">
-                                                {{ $log->failed_at->format('d/m/Y H:i:s') }}
-                                            </p>
-                                        @endif
-
-                                    @elseif ($log->status === 'SUCCESS')
-                                        <p class="text-sm text-slate-600">
-                                            Terkirim
-                                        </p>
-
-                                        @if ($log->sent_at)
-                                            <p class="mt-1 text-xs text-slate-400">
-                                                {{ $log->sent_at->format('d/m/Y H:i:s') }}
-                                            </p>
-                                        @endif
-
-                                    @else
-                                        <p class="text-sm text-amber-600">
-                                            Menunggu proses queue
-                                        </p>
-                                    @endif
+                                    <details data-whatsapp-diagnostics class='text-xs text-slate-600'>
+                                        <summary class='cursor-pointer font-medium'>Detail teknis</summary>
+                                        <div class='mt-2 space-y-1'>
+                                            <p>Internal: {{ $log->status }}</p>
+                                            <p>Outbound: {{ $log->outbound_state ?? '-' }}</p>
+                                            <p>Retryable: {{ $log->outbound_retryable === null ? '-' : ($log->outbound_retryable ? 'Ya' : 'Tidak') }}</p>
+                                            <p>Mulai: {{ $log->outbound_started_at?->format('d/m/Y H:i:s') ?? '-' }}</p>
+                                            @if (in_array($displayCode, ['ACCEPTED', 'SENT', 'DELIVERED', 'READ', 'DELIVERY_FAILED'], true))
+                                                <p>Delivery: {{ $log->delivery_status ?? '-' }}</p>
+                                                @if ($log->sent_at)
+                                                    @if ($log->outbound_state === 'CONFIRMED')
+                                                        <p>Diterima API Meta: {{ $log->sent_at->format('d/m/Y H:i:s') }}</p>
+                                                    @else
+                                                        <p>Waktu tercatat: {{ $log->sent_at->format('d/m/Y H:i:s') }}</p>
+                                                    @endif
+                                                @endif
+                                                @if ($displayCode !== 'ACCEPTED')
+                                                    @if ($log->delivery_sent_at)
+                                                        <p>Terkirim: {{ $log->delivery_sent_at->format('d/m/Y H:i:s') }}</p>
+                                                    @endif
+                                                    @if ($log->delivered_at && in_array($displayCode, ['DELIVERED', 'READ'], true))
+                                                        <p>Sampai: {{ $log->delivered_at->format('d/m/Y H:i:s') }}</p>
+                                                    @endif
+                                                    @if ($log->read_at && $displayCode === 'READ')
+                                                        <p>Dibaca: {{ $log->read_at->format('d/m/Y H:i:s') }}</p>
+                                                    @endif
+                                                    @if ($log->delivery_failed_at)
+                                                        <p>Riwayat gagal delivery: {{ $log->delivery_failed_at->format('d/m/Y H:i:s') }}</p>
+                                                    @endif
+                                                    @if ($log->delivery_updated_at)
+                                                        <p>Update delivery: {{ $log->delivery_updated_at->format('d/m/Y H:i:s') }}</p>
+                                                    @endif
+                                                    @if ($displayCode === 'DELIVERY_FAILED' && $log->delivery_error_code && ctype_digit($log->delivery_error_code))
+                                                        <p>Kode error delivery: {{ $log->delivery_error_code }}</p>
+                                                    @endif
+                                                @endif
+                                            @elseif ($displayCode === 'FAKE_SUCCESS')
+                                                @if ($log->sent_at)
+                                                    <p>Waktu simulasi: {{ $log->sent_at->format('d/m/Y H:i:s') }}</p>
+                                                @endif
+                                                <p>Pesan simulasi. Tidak dikirim melalui API Meta.</p>
+                                            @elseif ($displayCode === 'VERIFY')
+                                                <p>Status pengiriman belum dapat dipastikan. Jangan mengirim ulang sebelum dilakukan verifikasi.</p>
+                                                <p>Metadata delivery belum terverifikasi: {{ $log->delivery_status ?? '-' }}</p>
+                                            @elseif ($displayCode === 'UNKNOWN')
+                                                @if ($log->sent_at)
+                                                    <p>Waktu tercatat: {{ $log->sent_at->format('d/m/Y H:i:s') }}</p>
+                                                @endif
+                                                <p>Bukti status pengiriman belum tersedia.</p>
+                                            @endif
+                                            @if ($log->failed_at)
+                                                <p>Riwayat gagal outbound: {{ $log->failed_at->format('d/m/Y H:i:s') }}</p>
+                                            @endif
+                                        </div>
+                                    </details>
 
                                     @if ($log->provider_message_id)
                                         <p

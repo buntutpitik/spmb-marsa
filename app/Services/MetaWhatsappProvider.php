@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
@@ -9,6 +10,7 @@ use InvalidArgumentException;
 use RuntimeException;
 
 use App\Contracts\WhatsAppProvider;
+use App\Enums\WhatsappOutboundState as State;
 
 class MetaWhatsappProvider implements WhatsAppProvider
 {
@@ -93,10 +95,23 @@ class MetaWhatsappProvider implements WhatsAppProvider
             $phoneNumberId
         );
 
-        $response = Http::withToken($token)
-            ->acceptJson()
-            ->timeout($timeout)
-            ->post($url, $payload);
+        try {
+            $response = Http::withToken($token)
+                ->acceptJson()
+                ->timeout($timeout)
+                ->post($url, $payload);
+        } catch (ConnectionException $exception) {
+            return [
+                'success' => false,
+                'message_id' => null,
+                'error' => 'Meta WhatsApp API connection outcome is uncertain.',
+                'response' => null,
+                'status_code' => null,
+                'retryable' => false,
+                'ambiguous' => true,
+                'outbound_state' => State::UNCERTAIN->value,
+            ];
+        }
 
         return $this->parseResponse($response);
     }
@@ -104,47 +119,58 @@ class MetaWhatsappProvider implements WhatsAppProvider
     protected function parseResponse(Response $response): array
     {
         $json = $response->json();
+        $statusCode = $response->status();
 
         if ($response->successful()) {
+            $messageId = data_get($json, 'messages.0.id');
+
+            $validMessageId = is_string($messageId)
+                && trim($messageId) !== ''
+                && trim($messageId) === $messageId
+                && strlen($messageId) <= 150
+                && $messageId !== 'fake-message-id';
+
+            $state = $validMessageId ? State::CONFIRMED : State::UNCERTAIN;
+
             return [
                 'success' => true,
-                'message_id' => data_get(
-                    $json,
-                    'messages.0.id'
-                ),
+                'message_id' => $validMessageId ? $messageId : null,
                 'response' => $json,
-                'status_code' => $response->status(),
+                'status_code' => $statusCode,
                 'retryable' => false,
+                'ambiguous' => ! $validMessageId,
+                'outbound_state' => $state->value,
             ];
         }
 
-        $statusCode = $response->status();
+        $error = data_get($json, 'error');
+        $errorCode = data_get($json, 'error.code');
+        $errorMessage = data_get($json, 'error.message');
 
-        $retryable = in_array(
-            $statusCode,
-            [
-                429,
-                500,
-                502,
-                503,
-                504,
-            ],
-            true
-        );
+        $confirmedRateLimit = $statusCode === 429
+            && is_array($json)
+            && is_array($error)
+            && is_int($errorCode)
+            && in_array($errorCode, [4, 80007, 130429, 131056], true)
+            && is_string($errorMessage)
+            && trim($errorMessage) !== ''
+            && ! array_key_exists('messages', $json);
+
+        $state = match (true) {
+            $confirmedRateLimit => State::RETRYABLE_FAILURE,
+            in_array($statusCode, [400, 401, 403], true) => State::PERMANENT_FAILURE,
+            default => State::UNCERTAIN,
+        };
 
         return [
             'success' => false,
             'message_id' => null,
-
-            'error' => data_get(
-                $json,
-                'error.message',
-                'Meta WhatsApp API request failed.'
-            ),
-
+            'error' => 'Meta WhatsApp API request failed (HTTP ' . $statusCode . ').',
             'response' => $json,
             'status_code' => $statusCode,
-            'retryable' => $retryable,
+            'retryable' => $state->allowsRetry(),
+            'ambiguous' => $state === State::UNCERTAIN,
+            'outbound_state' => $state->value,
         ];
     }
 }

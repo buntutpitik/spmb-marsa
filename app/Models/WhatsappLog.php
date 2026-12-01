@@ -14,6 +14,17 @@ class WhatsappLog extends Model
     ];
 
     protected $fillable = [
+        'outbound_state',
+        'outbound_started_at',
+        'outbound_retryable',
+        'delivery_status',
+        'delivery_sent_at',
+        'delivered_at',
+        'read_at',
+        'delivery_failed_at',
+        'delivery_error_code',
+        'delivery_error_message',
+        'delivery_updated_at',
         'registration_id',
         'reenrollment_payment_id',
         'phone',
@@ -30,6 +41,13 @@ class WhatsappLog extends Model
     ];
 
     protected $casts = [
+        'outbound_started_at' => 'datetime',
+        'outbound_retryable' => 'boolean',
+        'delivery_sent_at' => 'datetime',
+        'delivered_at' => 'datetime',
+        'read_at' => 'datetime',
+        'delivery_failed_at' => 'datetime',
+        'delivery_updated_at' => 'datetime',
         'attempt_count' => 'integer',
         'sent_at' => 'datetime',
         'failed_at' => 'datetime',
@@ -43,5 +61,10 @@ class WhatsappLog extends Model
     public function registration(): BelongsTo
     {
         return $this->belongsTo(Registration::class);
+    }
+
+    public function webhookEvents(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(WhatsappWebhookEvent::class, 'whatsapp_log_id');
     }
 }

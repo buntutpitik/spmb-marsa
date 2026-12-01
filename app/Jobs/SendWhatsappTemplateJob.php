@@ -16,6 +16,8 @@ class SendWhatsappTemplateJob implements ShouldQueue
 
     public int $tries = 3;
 
+    public int $timeout = 60;
+
     public array $backoff = [
         60,
         300,
@@ -59,10 +61,7 @@ class SendWhatsappTemplateJob implements ShouldQueue
             return;
         }
 
-        if (
-            $log->status === 'FAILED'
-            && ! $whatsappService->canRetry($log, $this->tries)
-        ) {
+        if (! $whatsappService->canSend($log, $this->tries)) {
             return;
         }
 
@@ -79,8 +78,10 @@ class SendWhatsappTemplateJob implements ShouldQueue
         $retryable = (bool) ($result['retryable'] ?? false);
 
         if (
-            $updatedLog->status === 'FAILED'
+            $updatedLog !== null
+            && $updatedLog->status === 'FAILED'
             && $retryable
+            && $whatsappService->canRetry($updatedLog, $this->tries)
         ) {
             throw new RuntimeException(
                 $updatedLog->error_message
@@ -98,19 +99,30 @@ class SendWhatsappTemplateJob implements ShouldQueue
     public function failed(
         ?Throwable $exception
     ): void {
-        $log = WhatsappLog::query()
-            ->find($this->whatsappLogId);
+        $model = new WhatsappLog();
 
-        if (! $log || $log->status === 'SUCCESS') {
-            return;
-        }
+        $model->getConnection()->transaction(function () use ($exception): void {
+            $log = WhatsappLog::query()
+                ->lockForUpdate()
+                ->find($this->whatsappLogId);
 
-        $log->update([
-            'status' => 'FAILED',
-            'error_message' => $exception?->getMessage()
-                ?? $log->error_message
-                ?? 'Job WhatsApp gagal permanen.',
-            'failed_at' => now(),
-        ]);
+            if (! $log || $log->status === 'SUCCESS') {
+                return;
+            }
+
+            if ($log->outbound_state !== null
+                || $log->outbound_started_at !== null
+                || $log->outbound_retryable !== null) {
+                return;
+            }
+
+            $log->update([
+                'status' => 'FAILED',
+                'error_message' => $exception?->getMessage()
+                    ?? $log->error_message
+                    ?? 'Job WhatsApp gagal permanen.',
+                'failed_at' => now(),
+            ]);
+        });
     }
 }

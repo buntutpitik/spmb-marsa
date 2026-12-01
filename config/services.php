@@ -38,6 +38,12 @@ return [
     'whatsapp' => [
         'enabled' => env('WA_ENABLED', false),
 
+        'webhook' => [
+            'enabled' => env('META_WHATSAPP_WEBHOOK_ENABLED', false),
+            'verify_token' => env('META_WHATSAPP_WEBHOOK_VERIFY_TOKEN'),
+            'app_secret' => env('META_WHATSAPP_APP_SECRET'),
+        ],
+
         'meta' => [
             'access_token' => env('META_WHATSAPP_ACCESS_TOKEN'),
             'phone_number_id' => env('META_WHATSAPP_PHONE_NUMBER_ID'),

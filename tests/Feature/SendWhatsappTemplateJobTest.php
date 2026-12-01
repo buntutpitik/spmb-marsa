@@ -160,4 +160,64 @@ class SendWhatsappTemplateJobTest extends TestCase
             $middleware[0]
         );
     }
+
+    public function test_failed_callback_preserves_outbound_guard(): void
+    {
+        $cases = [
+            ['IN_FLIGHT', 'PENDING', false],
+            ['CONFIRMED', 'SUCCESS', false],
+            ['UNCERTAIN', 'FAILED', false],
+            ['UNCERTAIN', 'SUCCESS', false],
+            ['RETRYABLE_FAILURE', 'FAILED', true],
+            ['PERMANENT_FAILURE', 'FAILED', false],
+            ['UNKNOWN_STATE', 'PENDING', false],
+            [null, 'PENDING', false],
+        ];
+
+        foreach ($cases as [$state, $status, $retryable]) {
+            $log = WhatsappLog::create([
+                'phone' => '081234567890',
+                'message_type' => 'REGISTRATION_SUCCESS',
+                'message' => 'Outbound guard test.',
+                'provider' => 'META_CLOUD',
+                'status' => $status,
+                'attempt_count' => 1,
+                'outbound_state' => $state,
+                'outbound_started_at' => now()->subMinute(),
+                'outbound_retryable' => $retryable,
+                'error_message' => 'Original outbound result.',
+            ]);
+
+            $before = $log->fresh()->getAttributes();
+            $job = new SendWhatsappTemplateJob($log->id, 'registration_success');
+
+            $job->failed(new \RuntimeException('Simulated late queue failure.'));
+
+            $this->assertSame($before, $log->fresh()->getAttributes());
+        }
+    }
+
+    public function test_job_timeout_hierarchy_is_safe(): void
+    {
+        $job = new \App\Jobs\SendWhatsappTemplateJob(1, 'registration_success');
+        $httpTimeout = (int) config('services.whatsapp.meta.timeout');
+        $retryAfter = (int) config('queue.connections.database.retry_after');
+        $middleware = $job->middleware();
+
+        $this->assertCount(1, $middleware);
+        $overlap = $middleware[0];
+        $this->assertInstanceOf(\Illuminate\Queue\Middleware\WithoutOverlapping::class, $overlap);
+
+        $this->assertSame(60, $job->timeout);
+        $this->assertSame(3, $job->tries);
+        $this->assertSame([60, 300, 900], $job->backoff);
+        $this->assertSame(10, $overlap->releaseAfter);
+        $this->assertSame(120, $overlap->expiresAfter);
+
+        $this->assertGreaterThan(0, $httpTimeout);
+        $this->assertLessThan($job->timeout, $httpTimeout);
+        $this->assertLessThan($retryAfter, $job->timeout);
+        $this->assertLessThan($overlap->expiresAfter, $retryAfter);
+        $this->assertLessThan($job->timeout, $overlap->releaseAfter);
+    }
 }

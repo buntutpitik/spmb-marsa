@@ -27,12 +27,12 @@ return new class extends Migration
         }
         Schema::table('whatsapp_logs', function (Blueprint $table) {
             $table->unique(['registration_id', 'message_type'], 'wa_logs_registration_message_unique');
+            $table->dropForeign(['reenrollment_payment_id']);
             $table->dropUnique('wa_logs_payment_message_unique');
             $table->dropUnique('wa_logs_legacy_message_unique');
         });
         DB::statement('ALTER TABLE whatsapp_logs DROP COLUMN legacy_message_key');
         Schema::table('whatsapp_logs', function (Blueprint $table) {
-            $table->dropForeign(['reenrollment_payment_id']);
             $table->dropColumn('reenrollment_payment_id');
         });
     }
