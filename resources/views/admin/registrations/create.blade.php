@@ -907,6 +907,14 @@
                                 ) }}"
                                 class="{{ $inputClass }}"
                             >
+<select id="referrer_staff_select" class="{{ $inputClass }}" aria-label="Nama Guru/Karyawan" hidden disabled>
+    <option value="">Pilih guru/karyawan</option>
+    @foreach (config('referral_staff', []) as $staffName)
+        <option value="{{ $staffName }}" @selected(
+old('referrer_name')
+ === $staffName)>{{ $staffName }}</option>
+    @endforeach
+</select>
                         </div><div>
         <label for="referral_source_id" class="mb-2 block text-sm font-semibold text-slate-700">Asal Pembawa</label>
     <select id="referral_source_id" name="referral_source_id" class="{{ $inputClass }}">
@@ -1060,6 +1068,33 @@ document.addEventListener('DOMContentLoaded', () => {
     const classInput = document.getElementById('referrer_class');
     const candidateWrapper = document.getElementById('referrer_registration_wrapper');
     const candidateInput = document.getElementById('referrer_registration_id');
+    const referrerName = document.getElementById('referrer_name');
+    const staffSelect = document.getElementById('referrer_staff_select');
+    if (referralSource && referrerName && staffSelect) {
+        const isStaff = () => referralSource.selectedOptions[0]?.dataset.referralCode === 'STAFF';
+        let previousStaff = isStaff();
+        const syncStaff = (changed = false) => {
+            const showStaff = isStaff();
+            if (changed && previousStaff !== showStaff) {
+                referrerName.value = '';
+                staffSelect.value = '';
+            }
+            if (showStaff && referrerName.value) {
+                if (!Array.from(staffSelect.options).some(option => option.value === referrerName.value)) {
+                    staffSelect.add(new Option(referrerName.value + ' (Historis)', referrerName.value));
+                }
+                staffSelect.value = referrerName.value;
+            }
+            referrerName.hidden = showStaff;
+            staffSelect.hidden = !showStaff;
+            staffSelect.disabled = !showStaff;
+            staffSelect.required = showStaff;
+            previousStaff = showStaff;
+        };
+        staffSelect.addEventListener('change', () => { referrerName.value = staffSelect.value; });
+        referralSource.addEventListener('change', () => syncStaff(true));
+        syncStaff();
+    }
     if (referralSource && classWrapper && classInput && candidateWrapper && candidateInput) {
         const syncReferralFields = (clearInactive = false) => {
             const code = referralSource.selectedOptions[0]?.dataset.referralCode || '';

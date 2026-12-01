@@ -1032,6 +1032,130 @@ class AdminRegistrationEditTest extends TestCase
         $this->assertDatabaseHas('registrations', ['id' => $referrer->id]);
     }
 
+    public function test_staff_edit_preserves_historical_name(): void
+    {
+        config(['referral_staff' => ['GURU TEST SATU']]);
+        $source = \App\Models\ReferralSource::query()->firstOrCreate(['code' => 'STAFF'], ['name' => 'GURU/KARYAWAN', 'is_active' => true]);
+        $registration = $this->makeRegistration($this->activePeriod);
+        $registration->update(['referral_source_id' => $source->id, 'referrer_source' => $source->name, 'referrer_name' => 'HISTORIS']);
+        $payload = $this->validPayload($registration);
+        $payload['referrer_source'] = $source->name;
+        $payload['referral_source_id'] = $source->id;
+        $payload['referrer_name'] = 'HISTORIS';
+        $response = $this->actingAs($this->makeUser('ADMIN'))->put(route('admin.registrations.update', ['registration' => $registration, 'period_id' => $this->activePeriod->id]), $payload);
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('registrations', ['id' => $registration->id, 'referral_source_id' => $source->id, 'referrer_name' => 'HISTORIS']);
+    }
+
+    public function test_staff_edit_accepts_master_name(): void
+    {
+        config(['referral_staff' => ['GURU TEST SATU']]);
+        $source = \App\Models\ReferralSource::query()->firstOrCreate(['code' => 'STAFF'], ['name' => 'GURU/KARYAWAN', 'is_active' => true]);
+        $registration = $this->makeRegistration($this->activePeriod);
+        $registration->update(['referral_source_id' => $source->id, 'referrer_source' => $source->name, 'referrer_name' => 'HISTORIS']);
+        $payload = $this->validPayload($registration);
+        $payload['referrer_source'] = $source->name;
+        $payload['referral_source_id'] = $source->id;
+        $payload['referrer_name'] = 'GURU TEST SATU';
+        $response = $this->actingAs($this->makeUser('ADMIN'))->put(route('admin.registrations.update', ['registration' => $registration, 'period_id' => $this->activePeriod->id]), $payload);
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('registrations', ['id' => $registration->id, 'referral_source_id' => $source->id, 'referrer_name' => 'GURU TEST SATU']);
+    }
+
+    public function test_staff_edit_rejects_unknown_name(): void
+    {
+        config(['referral_staff' => ['GURU TEST SATU']]);
+        $source = \App\Models\ReferralSource::query()->firstOrCreate(['code' => 'STAFF'], ['name' => 'GURU/KARYAWAN', 'is_active' => true]);
+        $registration = $this->makeRegistration($this->activePeriod);
+        $registration->update(['referral_source_id' => $source->id, 'referrer_source' => $source->name, 'referrer_name' => 'HISTORIS']);
+        $payload = $this->validPayload($registration);
+        $payload['referrer_source'] = $source->name;
+        $payload['referral_source_id'] = $source->id;
+        $payload['referrer_name'] = 'TIDAK TERDAFTAR';
+        $response = $this->actingAs($this->makeUser('ADMIN'))->put(route('admin.registrations.update', ['registration' => $registration, 'period_id' => $this->activePeriod->id]), $payload);
+        $response->assertSessionHasErrors('referrer_name');
+        $this->assertDatabaseHas('registrations', ['id' => $registration->id, 'referrer_name' => $registration->referrer_name, 'referral_source_id' => $registration->referral_source_id, 'referrer_source' => $registration->referrer_source]);
+    }
+
+    public function test_staff_edit_rejects_empty_name(): void
+    {
+        config(['referral_staff' => ['GURU TEST SATU']]);
+        $source = \App\Models\ReferralSource::query()->firstOrCreate(['code' => 'STAFF'], ['name' => 'GURU/KARYAWAN', 'is_active' => true]);
+        $registration = $this->makeRegistration($this->activePeriod);
+        $registration->update(['referral_source_id' => $source->id, 'referrer_source' => $source->name, 'referrer_name' => 'HISTORIS']);
+        $payload = $this->validPayload($registration);
+        $payload['referrer_source'] = $source->name;
+        $payload['referral_source_id'] = $source->id;
+        $payload['referrer_name'] = '';
+        $response = $this->actingAs($this->makeUser('ADMIN'))->put(route('admin.registrations.update', ['registration' => $registration, 'period_id' => $this->activePeriod->id]), $payload);
+        $response->assertSessionHasErrors('referrer_name');
+        $this->assertDatabaseHas('registrations', ['id' => $registration->id, 'referrer_name' => $registration->referrer_name, 'referral_source_id' => $registration->referral_source_id, 'referrer_source' => $registration->referrer_source]);
+    }
+
+    public function test_staff_edit_requires_name_when_switching(): void
+    {
+        config(['referral_staff' => ['GURU TEST SATU']]);
+        $source = \App\Models\ReferralSource::query()->firstOrCreate(['code' => 'STAFF'], ['name' => 'GURU/KARYAWAN', 'is_active' => true]);
+        $registration = $this->makeRegistration($this->activePeriod);
+        $payload = $this->validPayload($registration);
+        $payload['referrer_source'] = $source->name;
+        $payload['referral_source_id'] = $source->id;
+        unset($payload['referrer_name']);
+        $response = $this->actingAs($this->makeUser('ADMIN'))->put(route('admin.registrations.update', ['registration' => $registration, 'period_id' => $this->activePeriod->id]), $payload);
+        $response->assertSessionHasErrors('referrer_name');
+        $this->assertDatabaseHas('registrations', ['id' => $registration->id, 'referrer_name' => $registration->referrer_name, 'referral_source_id' => $registration->referral_source_id, 'referrer_source' => $registration->referrer_source]);
+    }
+
+    public function test_staff_edit_accepts_master_when_switching(): void
+    {
+        config(['referral_staff' => ['GURU TEST SATU']]);
+        $source = \App\Models\ReferralSource::query()->firstOrCreate(['code' => 'STAFF'], ['name' => 'GURU/KARYAWAN', 'is_active' => true]);
+        $registration = $this->makeRegistration($this->activePeriod);
+        $payload = $this->validPayload($registration);
+        $payload['referrer_source'] = $source->name;
+        $payload['referral_source_id'] = $source->id;
+        $payload['referrer_name'] = 'GURU TEST SATU';
+        $response = $this->actingAs($this->makeUser('ADMIN'))->put(route('admin.registrations.update', ['registration' => $registration, 'period_id' => $this->activePeriod->id]), $payload);
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('registrations', ['id' => $registration->id, 'referral_source_id' => $source->id, 'referrer_name' => 'GURU TEST SATU']);
+    }
+
+    public function test_staff_edit_rejects_unknown_legacy_name(): void
+    {
+        config(['referral_staff' => ['GURU TEST SATU']]);
+        $source = \App\Models\ReferralSource::query()->firstOrCreate(['code' => 'STAFF'], ['name' => 'GURU/KARYAWAN', 'is_active' => true]);
+        $registration = $this->makeRegistration($this->activePeriod);
+        $payload = $this->validPayload($registration);
+        $payload['referrer_source'] = $source->name;
+        unset($payload['referral_source_id']);
+        $payload['referrer_name'] = 'TIDAK TERDAFTAR';
+        $response = $this->actingAs($this->makeUser('ADMIN'))->put(route('admin.registrations.update', ['registration' => $registration, 'period_id' => $this->activePeriod->id]), $payload);
+        $response->assertSessionHasErrors('referrer_name');
+        $this->assertDatabaseHas('registrations', ['id' => $registration->id, 'referrer_name' => $registration->referrer_name, 'referral_source_id' => $registration->referral_source_id, 'referrer_source' => $registration->referrer_source]);
+    }
+
+    public function test_staff_edit_rejects_changed_legacy_historical_name(): void
+    {
+        config(['referral_staff' => ['GURU TEST SATU']]);
+        $source = \App\Models\ReferralSource::query()->firstOrCreate(['code' => 'STAFF'], ['name' => 'GURU/KARYAWAN', 'is_active' => true]);
+        $registration = $this->makeRegistration($this->activePeriod);
+        $registration->update(['referral_source_id' => null, 'referrer_source' => $source->name, 'referrer_name' => 'HISTORIS']);
+        $payload = $this->validPayload($registration);
+        $payload['referrer_source'] = $source->name;
+        unset($payload['referral_source_id']);
+        $payload['referrer_name'] = 'TIDAK TERDAFTAR';
+        $response = $this->actingAs($this->makeUser('ADMIN'))->put(route('admin.registrations.update', ['registration' => $registration, 'period_id' => $this->activePeriod->id]), $payload);
+        $response->assertSessionHasErrors('referrer_name');
+        $this->assertDatabaseHas('registrations', ['id' => $registration->id, 'referrer_name' => $registration->referrer_name, 'referral_source_id' => $registration->referral_source_id, 'referrer_source' => $registration->referrer_source]);
+    }
+
+    public function test_staff_edit_form_contains_master_options(): void
+    {
+        config(['referral_staff' => ['GURU TEST SATU', 'GURU TEST DUA']]);
+        $registration = $this->makeRegistration($this->activePeriod);
+        $this->actingAs($this->makeUser('ADMIN'))->get(route('admin.registrations.edit', ['registration' => $registration, 'period_id' => $this->activePeriod->id]))->assertOk()->assertSee('referrer_staff_select')->assertSee('GURU TEST SATU')->assertSee('GURU TEST DUA');
+    }
+
     private function makeUser(string $role): User
     {
         static $sequence = 0;

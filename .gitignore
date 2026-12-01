@@ -28,3 +28,5 @@ Thumbs.db
 legacy/*.sqlite3
 legacy/*.db
 backups/*.sql
+/config/referral_staff.php
+/staff-members.xlsx

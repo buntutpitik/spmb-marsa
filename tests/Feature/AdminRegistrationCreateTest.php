@@ -1215,6 +1215,60 @@ class AdminRegistrationCreateTest extends TestCase
             ->assertDontSee('Keringanan / Prestasi');
     }
 
+    public function test_staff_create_accepts_master_name(): void
+    {
+        config(['referral_staff' => ['GURU TEST SATU', 'GURU TEST DUA']]);
+        $source = \App\Models\ReferralSource::query()->firstOrCreate(['code' => 'STAFF'], ['name' => 'GURU/KARYAWAN', 'is_active' => true]);
+        $payload = $this->validPayload();
+        $payload['referral_source_id'] = $source->id;
+        $payload['referrer_source'] = $source->name;
+        $payload['referrer_name'] = 'GURU TEST SATU';
+        $this->actingAs($this->makeUser('ADMIN'))->post(route('admin.registrations.store'), $payload)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('registrations', ['period_id' => $this->activePeriod->id, 'nik' => $payload['nik'], 'referral_source_id' => $source->id, 'referrer_name' => 'GURU TEST SATU']);
+    }
+
+    public function test_staff_create_rejects_unknown_name(): void
+    {
+        config(['referral_staff' => ['GURU TEST SATU']]);
+        $source = \App\Models\ReferralSource::query()->firstOrCreate(['code' => 'STAFF'], ['name' => 'GURU/KARYAWAN', 'is_active' => true]);
+        $payload = $this->validPayload();
+        $payload['referral_source_id'] = $source->id;
+        $payload['referrer_source'] = $source->name;
+        $payload['referrer_name'] = 'NAMA TIDAK TERDAFTAR';
+        $this->actingAs($this->makeUser('ADMIN'))->post(route('admin.registrations.store'), $payload)->assertSessionHasErrors('referrer_name');
+        $this->assertDatabaseMissing('registrations', ['period_id' => $this->activePeriod->id, 'nik' => $payload['nik']]);
+    }
+
+    public function test_staff_create_requires_name(): void
+    {
+        config(['referral_staff' => ['GURU TEST SATU']]);
+        $source = \App\Models\ReferralSource::query()->firstOrCreate(['code' => 'STAFF'], ['name' => 'GURU/KARYAWAN', 'is_active' => true]);
+        $payload = $this->validPayload();
+        $payload['referral_source_id'] = $source->id;
+        $payload['referrer_source'] = $source->name;
+        unset($payload['referrer_name']);
+        $this->actingAs($this->makeUser('ADMIN'))->post(route('admin.registrations.store'), $payload)->assertSessionHasErrors('referrer_name');
+        $this->assertDatabaseMissing('registrations', ['period_id' => $this->activePeriod->id, 'nik' => $payload['nik']]);
+    }
+
+    public function test_staff_create_rejects_unknown_legacy_name(): void
+    {
+        config(['referral_staff' => ['GURU TEST SATU']]);
+        $source = \App\Models\ReferralSource::query()->firstOrCreate(['code' => 'STAFF'], ['name' => 'GURU/KARYAWAN', 'is_active' => true]);
+        $payload = $this->validPayload();
+        unset($payload['referral_source_id']);
+        $payload['referrer_source'] = $source->name;
+        $payload['referrer_name'] = 'NAMA TIDAK TERDAFTAR';
+        $this->actingAs($this->makeUser('ADMIN'))->post(route('admin.registrations.store'), $payload)->assertSessionHasErrors('referrer_name');
+        $this->assertDatabaseMissing('registrations', ['period_id' => $this->activePeriod->id, 'nik' => $payload['nik']]);
+    }
+
+    public function test_staff_create_form_contains_master_options(): void
+    {
+        config(['referral_staff' => ['GURU TEST SATU', 'GURU TEST DUA']]);
+        $this->actingAs($this->makeUser('ADMIN'))->get(route('admin.registrations.create', ['period_id' => $this->activePeriod->id]))->assertOk()->assertSee('referrer_staff_select')->assertSee('GURU TEST SATU')->assertSee('GURU TEST DUA');
+    }
+
     private function makeUser(string $role): User
     {
         static $sequence = 0;

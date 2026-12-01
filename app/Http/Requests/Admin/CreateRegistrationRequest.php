@@ -237,6 +237,12 @@ class CreateRegistrationRequest extends FormRequest
             ],
 
             'referrer_name' => [
+                Rule::requiredIf(fn () => $this->usesStaffReferral()),
+                function ($attribute, $value, $fail) {
+                    if ($this->usesStaffReferral() && ! in_array($value, config('referral_staff', []), true)) {
+                        $fail('Nama guru/karyawan harus dipilih dari master.');
+                    }
+                },
                 'nullable',
                 'string',
                 'max:150',
@@ -382,5 +388,16 @@ class CreateRegistrationRequest extends FormRequest
             ),
         ]);
         $this->copyParentAddressWhenRequested();
+    }
+
+    private function usesStaffReferral(): bool
+    {
+        $query = \App\Models\ReferralSource::query()->where('code', 'STAFF');
+        if ($this->filled('referral_source_id')) {
+            $id = $this->input('referral_source_id');
+            return is_scalar($id) && $query->whereKey($id)->exists();
+        }
+        $name = $this->input('referrer_source');
+        return is_string($name) && $query->where('name', $name)->exists();
     }
 }

@@ -308,6 +308,20 @@ class UpdateRegistrationRequest extends FormRequest
             ],
 
             'referrer_name' => [
+                Rule::requiredIf(function () use ($registration) {
+                    if (! $this->usesStaffReferral($registration)) { return false; }
+                    return $this->exists('referrer_name')
+                        || ! $this->hasExistingStaffReferral($registration)
+                        || ! $registration?->referrer_name;
+                }),
+                function ($attribute, $value, $fail) use ($registration) {
+                    if (! $this->usesStaffReferral($registration)) { return; }
+                    if ($this->hasExistingStaffReferral($registration)
+                        && $value === $registration?->referrer_name) { return; }
+                    if (! in_array($value, config('referral_staff', []), true)) {
+                        $fail('Nama guru/karyawan harus dipilih dari master.');
+                    }
+                },
                 'nullable',
                 'string',
                 'max:150',
@@ -493,5 +507,28 @@ class UpdateRegistrationRequest extends FormRequest
 
         $this->merge($prepared);
         $this->copyParentAddressWhenRequested();
+    }
+
+    private function usesStaffReferral(?Registration $registration): bool
+    {
+        $query = \App\Models\ReferralSource::query()->where('code', 'STAFF');
+        $id = $this->exists('referral_source_id')
+            ? $this->input('referral_source_id') : $registration?->referral_source_id;
+        if ($id !== null && $id !== '') {
+            return is_scalar($id) && $query->whereKey($id)->exists();
+        }
+        $name = $this->exists('referrer_source')
+            ? $this->input('referrer_source') : $registration?->referrer_source;
+        return is_string($name) && $query->where('name', $name)->exists();
+    }
+
+    private function hasExistingStaffReferral(?Registration $registration): bool
+    {
+        if (! $registration) { return false; }
+        $query = \App\Models\ReferralSource::query()->where('code', 'STAFF');
+        if ($registration->referral_source_id !== null) {
+            return $query->whereKey($registration->referral_source_id)->exists();
+        }
+        return $query->where('name', $registration->referrer_source)->exists();
     }
 }
