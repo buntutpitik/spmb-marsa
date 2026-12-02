@@ -47,6 +47,7 @@ use App\Http\Controllers\PublicRegistrationStatusController;
 use App\Http\Controllers\Admin\PublicPageSettingController;
 use App\Http\Controllers\PublicHomeController;
 use App\Http\Controllers\AccountPasswordController;
+use App\Models\School;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -131,6 +132,13 @@ Route::get(
     '/',
     [PublicHomeController::class, 'index']
 )->name('home');
+
+Route::get('/privacy-policy', function () {
+    return view('public.privacy-policy', [
+        'school' => School::query()->orderBy('id')->first(),
+    ]);
+})->name('privacy-policy');
+
 
 /*
 |--------------------------------------------------------------------------

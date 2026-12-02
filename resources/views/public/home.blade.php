@@ -938,6 +938,13 @@
             <div
                 class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-500"
             >
+                <a
+                    href="{{ route('privacy-policy') }}"
+                    class="transition hover:text-blue-600"
+                >
+                    Kebijakan Privasi
+                </a>
+
                 @if ($school->website)
                     <a
                         href="{{ $school->website }}"
