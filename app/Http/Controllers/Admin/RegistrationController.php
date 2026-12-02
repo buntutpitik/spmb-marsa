@@ -615,6 +615,20 @@ class RegistrationController extends Controller
                 }
             }
 
+            $effectiveReferralSourceId = array_key_exists('referral_source_id', $validated)
+                ? $validated['referral_source_id']
+                : $registration->referral_source_id;
+
+            if (\App\Models\ReferralSource::query()->whereKey($effectiveReferralSourceId)->where('code', 'PROSPECTIVE_STUDENT')->exists()) {
+                $effectiveReferrerId = array_key_exists('referrer_registration_id', $validated)
+                    ? $validated['referrer_registration_id']
+                    : $registration->referrer_registration_id;
+
+                $validated['referrer_name'] = \App\Models\Registration::query()
+                    ->where('period_id', $registration->period_id)
+                    ->findOrFail($effectiveReferrerId)->full_name;
+            }
+
             $registration->update($validated);
 
             if ($selectedPeriod->enable_achievement_relief) {

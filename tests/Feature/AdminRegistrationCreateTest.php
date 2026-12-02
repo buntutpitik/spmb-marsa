@@ -1148,6 +1148,7 @@ class AdminRegistrationCreateTest extends TestCase
         $payload['referral_source_id'] = $source->id;
         $payload['referrer_source'] = $source->name;
         $payload['referrer_registration_id'] = $first->id;
+        unset($payload['referrer_name']);
         $payload['referrer_notes'] = 'DIAJAK TEMAN PENDAFTAR';
 
         $this->actingAs($admin)
@@ -1160,6 +1161,52 @@ class AdminRegistrationCreateTest extends TestCase
             'referral_source_id' => $source->id,
             'referrer_source' => 'CALON SISWA',
             'referrer_registration_id' => $first->id,
+            'referrer_name' => $first->full_name,
+            'referrer_notes' => 'DIAJAK TEMAN PENDAFTAR',
+        ]);
+    }
+
+    public function test_prospective_student_create_ignores_manual_referrer_name(): void
+    {
+        $admin = $this->makeUser('ADMIN');
+        $firstPayload = $this->validPayload();
+
+        $this->actingAs($admin)
+            ->post(route('admin.registrations.store'), $firstPayload)
+            ->assertSessionHasNoErrors();
+
+        $first = Registration::query()
+            ->where('period_id', $this->activePeriod->id)
+            ->where('nik', $firstPayload['nik'])
+            ->firstOrFail();
+
+        $source = \App\Models\ReferralSource::query()->create([
+            'name' => 'CALON SISWA',
+            'code' => 'PROSPECTIVE_STUDENT',
+            'is_active' => true,
+        ]);
+
+        $payload = $this->validPayload();
+        $payload['nik'] = '3377777777000002';
+        $payload['nisn'] = '1234567891';
+        $payload['full_name'] = 'SISWA KEDUA';
+        $payload['referral_source_id'] = $source->id;
+        $payload['referrer_source'] = $source->name;
+        $payload['referrer_registration_id'] = $first->id;
+        $payload['referrer_name'] = 'NAMA MANUAL SALAH';
+        $payload['referrer_notes'] = 'DIAJAK TEMAN PENDAFTAR';
+
+        $this->actingAs($admin)
+            ->post(route('admin.registrations.store'), $payload)
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('registrations', [
+            'period_id' => $this->activePeriod->id,
+            'nik' => $payload['nik'],
+            'referral_source_id' => $source->id,
+            'referrer_source' => 'CALON SISWA',
+            'referrer_registration_id' => $first->id,
+            'referrer_name' => $first->full_name,
             'referrer_notes' => 'DIAJAK TEMAN PENDAFTAR',
         ]);
     }

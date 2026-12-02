@@ -386,6 +386,13 @@ class RegistrationService
                     ->name;
             }
 
+            if ($creator !== null && ! empty($payload['referral_source_id'])
+                && \App\Models\ReferralSource::query()->whereKey($payload['referral_source_id'])->where('code', 'PROSPECTIVE_STUDENT')->exists()) {
+                $payload['referrer_name'] = \App\Models\Registration::query()
+                    ->where('period_id', $period->id)
+                    ->findOrFail($payload['referrer_registration_id'])->full_name;
+            }
+
             $payload['origin_school'] = $originSchoolName;
 
             /*

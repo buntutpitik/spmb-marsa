@@ -1015,6 +1015,42 @@ class AdminRegistrationEditTest extends TestCase
         $this->assertDatabaseHas('registrations', ['id' => $registration->id, 'referral_source_id' => $alumniSource->id, 'referrer_source' => 'ALUMNI', 'referrer_class' => null, 'referrer_registration_id' => null]);
     }
 
+    public function test_prospective_student_edit_derives_referrer_name(): void
+    {
+        $source = \App\Models\ReferralSource::query()->firstOrCreate(['name' => 'CALON SISWA'], ['code' => 'PROSPECTIVE_STUDENT', 'is_active' => true]);
+        $alumni = \App\Models\ReferralSource::query()->firstOrCreate(['name' => 'ALUMNI'], ['code' => 'ALUMNI', 'is_active' => true]);
+        $first = $this->makeRegistration($this->activePeriod);
+        $first->update(['full_name' => 'CALON PEMBAWA SATU']);
+        $second = $this->makeRegistration($this->activePeriod);
+        $second->update(['full_name' => 'CALON PEMBAWA DUA']);
+        $registration = $this->makeRegistration($this->activePeriod);
+        $registration->update(['referral_source_id' => $source->id, 'referrer_source' => $source->name, 'referrer_registration_id' => $first->id, 'referrer_name' => $first->full_name]);
+        $this->actingAs($this->makeUser('ADMIN'));
+        $url = route('admin.registrations.update', ['registration' => $registration, 'period_id' => $this->activePeriod->id]);
+
+        $payload = $this->validPayload($registration);
+        $payload['referral_source_id'] = $source->id;
+        $payload['referrer_source'] = $source->name;
+        $payload['referrer_registration_id'] = $second->id;
+        $payload['referrer_name'] = 'NAMA MANUAL SALAH';
+        $this->put($url, $payload)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('registrations', ['id' => $registration->id, 'referrer_registration_id' => $second->id, 'referrer_name' => $second->full_name]);
+
+        $payload = $this->validPayload($registration->refresh());
+        unset($payload['referral_source_id'], $payload['referrer_registration_id'], $payload['referrer_name']);
+        $payload['referrer_source'] = $source->name;
+        $this->put($url, $payload)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('registrations', ['id' => $registration->id, 'referrer_registration_id' => $second->id, 'referrer_name' => $second->full_name]);
+
+        $payload = $this->validPayload($registration->refresh());
+        $payload['referral_source_id'] = $alumni->id;
+        $payload['referrer_source'] = $alumni->name;
+        $payload['referrer_name'] = 'ALUMNI PEMBAWA';
+        unset($payload['referrer_registration_id']);
+        $this->put($url, $payload)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('registrations', ['id' => $registration->id, 'referral_source_id' => $alumni->id, 'referrer_registration_id' => null, 'referrer_name' => 'ALUMNI PEMBAWA']);
+    }
+
     public function test_hybrid_edit_clears_old_prospective_student_reference(): void
     {
         $prospectiveSource = \App\Models\ReferralSource::query()->firstOrCreate(['name' => 'CALON SISWA'], ['code' => 'PROSPECTIVE_STUDENT', 'is_active' => true]);

@@ -888,7 +888,7 @@
                     </div>
                 </div>
                 <div class="space-y-6 p-6">
-<div class="grid gap-5 md:grid-cols-2"><div>
+<div class="grid gap-5 md:grid-cols-2"><div id="referrer_name_wrapper">
                             <label
                                 for="referrer_name"
                                 class="mb-2 block text-sm font-semibold text-slate-700"
@@ -1069,13 +1069,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const candidateWrapper = document.getElementById('referrer_registration_wrapper');
     const candidateInput = document.getElementById('referrer_registration_id');
     const referrerName = document.getElementById('referrer_name');
-    const staffSelect = document.getElementById('referrer_staff_select');
-    if (referralSource && referrerName && staffSelect) {
+    const staffSelect = document.getElementById('referrer_staff_select'); const nameWrapper = document.getElementById('referrer_name_wrapper');
+    if (referralSource && referrerName && staffSelect && nameWrapper) {
         const isStaff = () => referralSource.selectedOptions[0]?.dataset.referralCode === 'STAFF';
-        let previousStaff = isStaff();
+        const isCandidate = () => referralSource.selectedOptions[0]?.dataset.referralCode === 'PROSPECTIVE_STUDENT'; let previousStaff = isStaff(); let previousCandidate = isCandidate();
         const syncStaff = (changed = false) => {
-            const showStaff = isStaff();
-            if (changed && previousStaff !== showStaff) {
+            const showStaff = isStaff(); const showCandidate = isCandidate();
+            if (changed && (previousStaff !== showStaff || previousCandidate !== showCandidate)) {
                 referrerName.value = '';
                 staffSelect.value = '';
             }
@@ -1085,11 +1085,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 staffSelect.value = referrerName.value;
             }
-            referrerName.hidden = showStaff;
+            nameWrapper.hidden = showCandidate; nameWrapper.nextElementSibling.classList.toggle('md:col-span-2', showCandidate); referrerName.hidden = showStaff || showCandidate; if (showCandidate) referrerName.value = '';
             staffSelect.hidden = !showStaff;
             staffSelect.disabled = !showStaff;
             staffSelect.required = showStaff;
-            previousStaff = showStaff;
+            previousStaff = showStaff; previousCandidate = showCandidate;
         };
         staffSelect.addEventListener('change', () => { referrerName.value = staffSelect.value; });
         referralSource.addEventListener('change', () => syncStaff(true));
