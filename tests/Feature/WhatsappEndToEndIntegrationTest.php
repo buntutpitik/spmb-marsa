@@ -162,7 +162,7 @@ class WhatsappEndToEndIntegrationTest extends TestCase
         $job = $this->queuedJob($log);
         $this->assertSame('registration_success', $job->templateName);
         $this->assertSame('id', $job->languageCode);
-        $this->assertSame([$registration->full_name, $registration->registration_number], $job->bodyParameters);
+        $this->assertSame([$registration->full_name, $registration->registration_number, $registration->major->name], $job->bodyParameters);
         $job->handle(app(WhatsappService::class));
 
         $log->refresh();

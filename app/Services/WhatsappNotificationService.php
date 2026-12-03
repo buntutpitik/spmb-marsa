@@ -90,6 +90,7 @@ class WhatsappNotificationService
             [
                 $registration->full_name,
                 $registration->registration_number,
+                $registration->major->name,
             ],
             'Notifikasi pendaftaran berhasil.'
         );
@@ -104,6 +105,8 @@ class WhatsappNotificationService
             [
                 $registration->full_name,
                 $registration->registration_number,
+                $registration->major->name,
+                'Rp'.number_format((int) ($registration->period?->default_reenroll_fee ?? 0), 0, ',', '.'),
             ],
             'Notifikasi pendaftaran diterima.'
         );

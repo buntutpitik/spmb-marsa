@@ -213,6 +213,7 @@ class ReenrollmentPaymentService
                 [
                     $registration->full_name,
                     $registration->registration_number,
+                    $registration->major->name,
                     'Rp'.number_format($amount, 0, ',', '.'),
                     'Rp'.number_format($newTotalPaid, 0, ',', '.'),
                     'Rp'.number_format($newRemaining, 0, ',', '.'),

@@ -254,6 +254,7 @@ class ReenrollmentPaymentServiceTest extends TestCase
                     && $job->bodyParameters === [
                         $registration->full_name,
                         $registration->registration_number,
+                        $registration->major->name,
                         'Rp250.000',
                         'Rp250.000',
                         'Rp0',

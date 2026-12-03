@@ -107,7 +107,7 @@ class ReenrollmentPaymentNotificationFlowTest extends TestCase
             $this->assertSame($registration->id, $log->registration_id);
             $this->assertSame('PENDING', $log->status);
             $this->assertSame(0, $log->attempt_count);
-            $expectedParameters = [$registration->full_name, $registration->registration_number, $paid, $total, $remaining, $status];
+            $expectedParameters = [$registration->full_name, $registration->registration_number, $registration->major->name, $paid, $total, $remaining, $status];
             Queue::assertPushed(SendWhatsappTemplateJob::class, function ($job) use ($log, $template, $expectedParameters) {
                 return $job->whatsappLogId === $log->id
                     && $job->templateName === $template

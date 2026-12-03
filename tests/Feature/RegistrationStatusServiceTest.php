@@ -107,6 +107,8 @@ class RegistrationStatusServiceTest extends TestCase
 
     public function test_registered_can_be_accepted(): void
     {
+        $this->period->update(['default_reenroll_fee' => 375000]);
+
         $registration = $this->makeRegistration(
             'REGISTERED'
         );
@@ -166,6 +168,12 @@ class RegistrationStatusServiceTest extends TestCase
                 $job->whatsappLogId === $whatsappLog->id
                 && $job->templateName === 'registration_accepted'
                 && $job->languageCode === 'id'
+                && $job->bodyParameters === [
+                    $registration->full_name,
+                    $registration->registration_number,
+                    'JURUSAN TEST',
+                    'Rp375.000',
+                ]
         );
     }
 

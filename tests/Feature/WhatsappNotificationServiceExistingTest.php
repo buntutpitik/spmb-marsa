@@ -68,6 +68,7 @@ class WhatsappNotificationServiceExistingTest extends TestCase
                     && $job->bodyParameters === [
                         $registration->full_name,
                         $registration->registration_number,
+                        $registration->major->name,
                     ];
             }
         );

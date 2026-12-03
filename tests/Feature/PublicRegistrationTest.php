@@ -486,6 +486,7 @@ class PublicRegistrationTest extends TestCase
                     && $job->bodyParameters === [
                         $registration->full_name,
                         $registration->registration_number,
+                        $registration->major->name,
                     ];
             }
         );

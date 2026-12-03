@@ -155,7 +155,7 @@ class RegistrationStatusService
              *
              * REENROLLED tidak dikirim dari service ini karena
              * notifikasi daftar ulang dikendalikan oleh
-             * ReenrollmentPaymentService setelah pelunasan.
+             * ReenrollmentPaymentService sejak pembayaran pertama.
              */
             match ($newStatus) {
                 'ACCEPTED' => $this->notificationService
